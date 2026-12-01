@@ -114,6 +114,9 @@ export const site = {
     resultsEmpty: 'Zatím nikdo nehlasoval.',
     leader: 'Zatím vede',
     leaderClosed: 'Nejvíc hlasů',
+    votedHeading: 'Už hlasovali',
+    notVotedHeading: 'Ještě nehlasovali',
+    allVoted: 'Hlasovali všichni přihlášení.',
   },
 
   registration: {

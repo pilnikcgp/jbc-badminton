@@ -35,7 +35,8 @@ Web je neveřejný: `<meta name="robots" content="noindex">` a hlavička
    (`20261014120000_format_poll.sql` přidává anketu o formátu turnaje,
    `20261014140000_skill_level.sql` neveřejnou otázku na úroveň,
    `20261016120000_unique_name.sql` zákaz duplicitních jmen v ročníku,
-   `20261117120000_date_poll.sql` anketu o termínu a automatickou uzávěrku registrace).
+   `20261117120000_date_poll.sql` anketu o termínu a automatickou uzávěrku registrace,
+   `20261201120000_date_poll_voters.sql` seznam, kdo už o termínu hlasoval).
 
    Web je s oběma migracemi kompatibilní v obou stavech: dokud databáze
    anketu (pohled `format_poll_results`) nebo úroveň (parametr `p_level`
@@ -139,7 +140,8 @@ Pro ročník 2027 vše nastavuje `supabase/date_poll_2027.sql` (spustit
 v SQL Editoru po migraci). Sekce „Výběr termínu“ se na webu ukáže od začátku
 hlasování, po uzávěrce zůstanou jen výsledky. Hlasovat můžou jen přihlášení
 (e-mailem z registrace); opakované hlasování přepíše předchozí. Veřejně jsou
-jen součty, detail vidí organizátoři:
+jen součty a seznam přihlášených s vyznačením, kdo už hlasoval (ne jak).
+Detail vidí organizátoři:
 
 ```sql
 select r.full_name,

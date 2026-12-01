@@ -1,5 +1,13 @@
-import { fetchDatePoll, voteDates, type DateAnswer, type DatePollOption, type VoteResult } from '../lib/api';
-import { escapeHtml } from '../lib/format';
+import {
+  fetchDatePoll,
+  fetchDatePollVoters,
+  voteDates,
+  type DateAnswer,
+  type DatePollOption,
+  type DatePollVoter,
+  type VoteResult,
+} from '../lib/api';
+import { compareCs, escapeHtml } from '../lib/format';
 import { site } from '../config';
 
 const t = site.datePoll;
@@ -64,11 +72,25 @@ export async function initDatePoll(root: HTMLElement) {
       <div class="date-results-wrap">
         <h3>${escapeHtml(open ? t.resultsHeading : t.resultsHeadingClosed)}</h3>
         <div class="date-results"></div>
+        <div class="date-voters" hidden></div>
       </div>
     </div>`;
 
   const resultsEl = root.querySelector<HTMLElement>('.date-results')!;
   renderResults(resultsEl, options, open);
+
+  // Kdo už hlasoval: zobrazí se, až když databáze pohled má (migrace 20261201120000).
+  const votersEl = root.querySelector<HTMLElement>('.date-voters')!;
+  const refreshVoters = async () => {
+    try {
+      const voters = await fetchDatePollVoters();
+      votersEl.hidden = !voters?.length;
+      if (voters?.length) renderVoters(votersEl, voters);
+    } catch (err) {
+      console.error(err);
+    }
+  };
+  refreshVoters();
 
   const form = root.querySelector<HTMLFormElement>('form');
   if (form) {
@@ -76,6 +98,7 @@ export async function initDatePoll(root: HTMLElement) {
       try {
         const fresh = await fetchDatePoll();
         if (fresh) renderResults(resultsEl, fresh, true);
+        await refreshVoters();
       } catch (err) {
         console.error(err);
       }
@@ -207,4 +230,23 @@ function renderResults(el: HTMLElement, options: DatePollOption[], open: boolean
       ${escapeHtml(open ? t.leader : t.leaderClosed)}: <strong>${escapeHtml(optionLabel(best.starts_at))}</strong>.</p>
     <ul class="poll-list date-results-list">${rows.join('')}</ul>
     <p class="date-legend muted"><i class="yes"></i> ${escapeHtml(t.answers.yes)} <i class="maybe"></i> ${escapeHtml(t.answers.maybe)}</p>`;
+}
+
+/** Přihlášení rozdělení na ty, kdo už hlasovali, a ty, kdo ještě ne (abecedně). */
+function renderVoters(el: HTMLElement, voters: DatePollVoter[]) {
+  const byName = (a: DatePollVoter, b: DatePollVoter) => compareCs(a.full_name, b.full_name);
+  const voted = voters.filter((v) => v.has_voted).sort(byName);
+  const notVoted = voters.filter((v) => !v.has_voted).sort(byName);
+  const group = (title: string, items: DatePollVoter[], cls: string, empty: string) => `
+    <div class="reg-group">
+      <h4>${escapeHtml(title)} <span class="count">${items.length}</span></h4>
+      ${
+        items.length
+          ? `<ul class="voter-list ${cls}">${items.map((v) => `<li>${escapeHtml(v.full_name)}</li>`).join('')}</ul>`
+          : `<p class="muted">${escapeHtml(empty)}</p>`
+      }
+    </div>`;
+  el.innerHTML =
+    group(t.votedHeading, voted, 'is-voted', '–') +
+    group(t.notVotedHeading, notVoted, 'is-pending', t.allVoted);
 }

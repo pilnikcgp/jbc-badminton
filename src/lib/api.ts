@@ -155,6 +155,21 @@ export async function fetchDatePoll(): Promise<DatePollOption[] | null> {
   return unwrap(res) as DatePollOption[];
 }
 
+export interface DatePollVoter {
+  full_name: string;
+  has_voted: boolean;
+}
+
+/**
+ * Přihlášení aktuálního ročníku s příznakem, zda už hlasovali o termínu.
+ * Vrací null, když databáze pohled ještě nemá (migrace 20261201120000).
+ */
+export async function fetchDatePollVoters(): Promise<DatePollVoter[] | null> {
+  const res = await supabase.from('date_poll_voters').select('*');
+  if (res.error && ['PGRST205', '42P01'].includes(res.error.code)) return null;
+  return unwrap(res) as DatePollVoter[];
+}
+
 export async function voteDates(input: {
   email: string;
   votes: Record<number, DateAnswer>;
