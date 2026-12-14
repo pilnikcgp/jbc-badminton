@@ -64,6 +64,12 @@ function authErrorText(err: { message?: string; status?: number; code?: string }
   return 'Přihlášení se nepodařilo. Zkuste to prosím znovu.';
 }
 
+/** Česká hláška + technický text ze Supabase (pro dohledání v Auth Logs). */
+function withDetail(text: string, err: { message?: string; code?: string; status?: number } | null) {
+  const detail = [err?.status, err?.code, err?.message].filter(Boolean).join(' · ');
+  return detail ? `${text} (${detail})` : text;
+}
+
 function renderLogin(prefill = '') {
   logoutBtn.hidden = true;
   root.innerHTML = `
@@ -93,7 +99,7 @@ function renderLogin(prefill = '') {
     const { error } = await supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: false } });
     btn.disabled = false;
     if (error) {
-      showMsg(msg, authErrorText(error), 'error');
+      showMsg(msg, withDetail(authErrorText(error), error), 'error');
       return;
     }
     renderCode(email);
@@ -135,7 +141,7 @@ function renderCode(email: string) {
     const { data, error } = await supabase.auth.verifyOtp({ email, token, type: 'email' });
     btn.disabled = false;
     if (error || !data.session) {
-      showMsg(msg, authErrorText(error ?? {}), 'error');
+      showMsg(msg, withDetail(authErrorText(error ?? {}), error), 'error');
       return;
     }
     renderDashboard(data.session);
