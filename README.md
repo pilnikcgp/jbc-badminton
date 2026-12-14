@@ -36,7 +36,8 @@ Web je neveřejný: `<meta name="robots" content="noindex">` a hlavička
    `20261014140000_skill_level.sql` neveřejnou otázku na úroveň,
    `20261016120000_unique_name.sql` zákaz duplicitních jmen v ročníku,
    `20261117120000_date_poll.sql` anketu o termínu a automatickou uzávěrku registrace,
-   `20261201120000_date_poll_voters.sql` seznam, kdo už o termínu hlasoval).
+   `20261201120000_date_poll_voters.sql` seznam, kdo už o termínu hlasoval,
+   `20261214120000_draw.sql` losování párů).
 
    Web je s oběma migracemi kompatibilní v obou stavech: dokud databáze
    anketu (pohled `format_poll_results`) nebo úroveň (parametr `p_level`
@@ -152,6 +153,21 @@ join registrations r on r.id = v.registration_id
 join date_options o on o.id = v.option_id
 order by o.starts_at, v.answer, r.full_name;
 ```
+
+### Losování párů
+
+Los spouští organizátor v SQL Editoru funkcí `draw_teams()` (pravidla jsou
+popsaná v hlavičce migrace `20261214120000_draw.sql`). Losují se jen ti, kdo
+u vítězného termínu zvolili „můžu“; organizátora (náhradníka) vyřadíte
+e-mailem. Každý pár je jeden hráč z kategorie A a jeden z B; kategorie se
+určí podle úrovně, ručně je jde přepsat v `registrations.draw_category`.
+Při přebytku žen hrají ženy s nejnižší úrovní vždy ve smíšeném páru.
+
+```sql
+select * from draw_teams(p_exclude_emails => array['organizator@example.com']);
+```
+
+Každé spuštění vylosuje znovu a přepíše předchozí páry (tabulka `draw_pairs`).
 
 ## 4. Úprava textů
 
