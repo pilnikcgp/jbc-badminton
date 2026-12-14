@@ -38,7 +38,8 @@ Web je neveřejný: `<meta name="robots" content="noindex">` a hlavička
    `20261117120000_date_poll.sql` anketu o termínu a automatickou uzávěrku registrace,
    `20261201120000_date_poll_voters.sql` seznam, kdo už o termínu hlasoval,
    `20261215120000_live_draw.sql` živé losování týmů,
-   `20261216120000_draw_timing.sql` časování animace losování).
+   `20261216120000_draw_timing.sql` časování animace losování,
+   `20261217120000_draw_pot.sql` ruční zařazení hráček do koše).
 
    Web je s oběma migracemi kompatibilní v obou stavech: dokud databáze
    anketu (pohled `format_poll_results`) nebo úroveň (parametr `p_level`
@@ -162,6 +163,16 @@ Kontrola na skutečných datech (nic neukládá, jen v SQL Editoru):
 
 ```sql
 select jsonb_pretty(private.draw_overview());
+```
+
+**Ruční zařazení do koše.** Koš A tvoří muži a K nejzkušenějších
+nechráněných hráček (při shodě úrovně rozhodne los). Konkrétní hráčku lze
+dát napevno do koše A nebo B (`NULL` = zpět na automatiku); muži jsou vždy v A
+a chráněná hráčka do A nesmí:
+
+```sql
+update registrations set draw_pot = 'A'
+where full_name in ('Jméno Příjmení') and edition_id = (select id from editions where year = 2027);
 ```
 
 #### Admin účet a přihlášení kódem (jednou)

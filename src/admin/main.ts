@@ -43,7 +43,7 @@ interface Overview {
   check: { code: string; message: string };
   min_beginner_pairs: number | null;
   counts: { total: number; men: number; women: number; protected: number; mixed_teams: number; female_teams: number };
-  participants: { name: string; gender: 'male' | 'female'; level: string; protected: boolean; pot: string }[];
+  participants: { name: string; gender: 'male' | 'female'; level: string; protected: boolean; manual?: boolean; pot: string }[];
   excluded: { name: string; reason: string }[];
 }
 
@@ -253,7 +253,9 @@ async function renderDashboard(session: Session) {
   const certainAWomen = byPot('A').filter((p) => p.gender === 'female').length;
   const tieSlots = c.female_teams - certainAWomen;
   const person = (p: Overview['participants'][number]) =>
-    `<li>${escapeHtml(p.name)}${p.protected ? ' <span class="admin-tag">chráněná</span>' : ''}</li>`;
+    `<li>${escapeHtml(p.name)}${p.protected ? ' <span class="admin-tag">chráněná</span>' : ''}${
+      p.manual ? ' <span class="admin-tag">ručně</span>' : ''
+    }</li>`;
 
   root.innerHTML = `
     <h1 class="admin-title">Losování ${ov.year}</h1>
@@ -308,7 +310,7 @@ async function renderDashboard(session: Session) {
           <tbody>${ov.participants
             .map(
               (p) => `<tr><td>${escapeHtml(p.name)}</td><td>${p.gender === 'male' ? 'hráč' : 'hráčka'}</td>
-                <td>${escapeHtml(LEVELS[p.level] ?? p.level)}${p.protected ? ' (chráněná)' : ''}</td><td>${escapeHtml(p.pot)}</td></tr>`,
+                <td>${escapeHtml(LEVELS[p.level] ?? p.level)}${p.protected ? ' (chráněná)' : ''}</td><td>${escapeHtml(p.pot)}${p.manual ? ' (ručně)' : ''}</td></tr>`,
             )
             .join('')}</tbody>
         </table>
