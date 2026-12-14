@@ -335,8 +335,10 @@ strong {
   font-size: 0.9rem;
 }
 
+input:not([type]),
 input[type='text'],
 input[type='email'],
+input[type='password'],
 textarea {
   width: 100%;
   min-height: 50px;

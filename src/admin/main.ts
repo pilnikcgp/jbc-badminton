@@ -82,12 +82,18 @@ function renderLogin(prefill = '') {
           <input id="adm-email" name="email" type="email" required autocomplete="email" value="${escapeHtml(prefill)}" />
         </div>
         <p class="form-message" role="status" hidden></p>
-        <button type="submit" class="btn">Poslat kód</button>
+        <div class="admin-actions">
+          <button type="submit" class="btn">Poslat kód</button>
+          <button type="button" class="btn btn-ghost" data-password>Přihlásit heslem</button>
+        </div>
       </form>
     </section>`;
   const form = root.querySelector<HTMLFormElement>('form')!;
+  form.querySelector('[data-password]')!.addEventListener('click', () =>
+    renderPassword(String(new FormData(form).get('email') ?? '').trim()),
+  );
   const msg = form.querySelector<HTMLElement>('.form-message')!;
-  const btn = form.querySelector<HTMLButtonElement>('button')!;
+  const btn = form.querySelector<HTMLButtonElement>('button[type="submit"]')!;
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const email = String(new FormData(form).get('email') ?? '').trim();
@@ -103,6 +109,60 @@ function renderLogin(prefill = '') {
       return;
     }
     renderCode(email);
+  });
+}
+
+// Záloha, dokud nefunguje odesílání e-mailů (SMTP): heslo k účtu v Supabase.
+function renderPassword(prefill = '') {
+  logoutBtn.hidden = true;
+  root.innerHTML = `
+    <section class="admin-card admin-login">
+      <h1>Přihlášení heslem</h1>
+      <p>Heslo k organizátorskému účtu v Supabase (ne k firemní poště).</p>
+      <form class="admin-form" novalidate>
+        <div class="field">
+          <label for="adm-email">E-mail</label>
+          <input id="adm-email" name="email" type="email" required autocomplete="username" value="${escapeHtml(prefill)}" />
+        </div>
+        <div class="field">
+          <label for="adm-password">Heslo</label>
+          <input id="adm-password" name="password" type="password" required autocomplete="current-password" />
+        </div>
+        <p class="form-message" role="status" hidden></p>
+        <div class="admin-actions">
+          <button type="submit" class="btn">Přihlásit</button>
+          <button type="button" class="btn btn-ghost" data-otp>Přihlásit kódem z e-mailu</button>
+        </div>
+      </form>
+    </section>`;
+  const form = root.querySelector<HTMLFormElement>('form')!;
+  const msg = form.querySelector<HTMLElement>('.form-message')!;
+  const btn = form.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+  form.querySelector('[data-otp]')!.addEventListener('click', () =>
+    renderLogin(String(new FormData(form).get('email') ?? '').trim()),
+  );
+  (prefill ? form.querySelector<HTMLInputElement>('#adm-password') : form.querySelector<HTMLInputElement>('#adm-email'))!.focus();
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const data = new FormData(form);
+    const email = String(data.get('email') ?? '').trim();
+    const password = String(data.get('password') ?? '');
+    if (!form.checkValidity()) {
+      showMsg(msg, 'Vyplňte e-mail i heslo.', 'error');
+      return;
+    }
+    btn.disabled = true;
+    const res = await supabase.auth.signInWithPassword({ email, password });
+    btn.disabled = false;
+    if (res.error || !res.data.session) {
+      const text =
+        res.error?.code === 'invalid_credentials' || /invalid login/i.test(res.error?.message ?? '')
+          ? 'Nesprávný e-mail nebo heslo.'
+          : authErrorText(res.error ?? {});
+      showMsg(msg, withDetail(text, res.error), 'error');
+      return;
+    }
+    renderDashboard(res.data.session);
   });
 }
 

@@ -186,6 +186,18 @@ předem „proklikávají“).
 Vestavěné odesílání e-mailů v Supabase má nízký hodinový limit; kód si
 nevyžadujte mnohokrát po sobě.
 
+**Záloha: přihlášení heslem.** Kód z e-mailu potřebuje funkční SMTP
+(*Authentication → Emails → SMTP Settings*; firemní Microsoft 365 s heslem
+k osobní schránce nefunguje). Do té doby se na `/admin` přihlaste tlačítkem
+*Přihlásit heslem*. Heslo k účtu nastavíte v SQL Editoru (použijte jiné heslo
+než k poště):
+
+```sql
+update auth.users
+set encrypted_password = extensions.crypt('dlouhe-jedinecne-heslo', extensions.gen_salt('bf'))
+where email = 'vas@email.cz';
+```
+
 ## 4. Úprava textů
 
 Všechny texty jsou v **`src/config.ts`**: název akce, horní menu (`nav`),
