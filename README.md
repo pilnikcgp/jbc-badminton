@@ -37,7 +37,8 @@ Web je neveřejný: `<meta name="robots" content="noindex">` a hlavička
    `20261016120000_unique_name.sql` zákaz duplicitních jmen v ročníku,
    `20261117120000_date_poll.sql` anketu o termínu a automatickou uzávěrku registrace,
    `20261201120000_date_poll_voters.sql` seznam, kdo už o termínu hlasoval,
-   `20261215120000_live_draw.sql` živé losování týmů).
+   `20261215120000_live_draw.sql` živé losování týmů,
+   `20261216120000_draw_timing.sql` časování animace losování).
 
    Web je s oběma migracemi kompatibilní v obou stavech: dokud databáze
    anketu (pohled `format_poll_results`) nebo úroveň (parametr `p_level`
@@ -163,8 +164,27 @@ Kontrola na skutečných datech (nic neukládá, jen v SQL Editoru):
 select jsonb_pretty(private.draw_overview());
 ```
 
-Podrobný postup (admin účet, vítězný termín, náhradník, zkušební a ostré
-losování, smazání v nouzi) doplníme s admin stránkou.
+#### Admin účet a přihlášení kódem (jednou)
+
+Losuje se na stránce **`/admin`** (bez odkazu z menu, `noindex`). Přihlášení je
+šestimístným kódem z e-mailu, ne odkazem (filtry Microsoft 365 odkazy
+předem „proklikávají“).
+
+1. **Authentication → Sign In / Providers:** vypněte *Allow new users to sign up*.
+   U poskytovatele *Email* nechte zapnuté přihlášení e-mailem a délku kódu
+   (*Email OTP Length*) nastavte na 6.
+2. **Authentication → Emails → Templates → Magic Link:** v textu nahraďte
+   `{{ .ConfirmationURL }}` za `{{ .Token }}`, např. „Váš kód: {{ .Token }}“.
+3. **Authentication → Users → Add user → Create new user:** váš e-mail,
+   zaškrtnout *Auto Confirm User* (heslo libovolné, nepoužívá se).
+4. V SQL Editoru přidejte účet mezi organizátory:
+
+   ```sql
+   insert into admins (user_id) select id from auth.users where email = 'vas@email.cz';
+   ```
+
+Vestavěné odesílání e-mailů v Supabase má nízký hodinový limit; kód si
+nevyžadujte mnohokrát po sobě.
 
 ## 4. Úprava textů
 

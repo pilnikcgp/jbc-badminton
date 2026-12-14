@@ -91,6 +91,32 @@ export const site = {
   },
 
   /**
+   * Živé losování týmů. Sekce nahradí registraci, jakmile je registrace
+   * uzavřená. Časování animace se bere z databáze (pohled draw_timing).
+   */
+  draw: {
+    heading: 'Losování týmů',
+    navLabel: 'Losování',
+    /** Před startem; datum a čas losování vyplňte ručně. */
+    scheduled: 'Losování začne živě v pátek 23. ledna ve 12:00. Všichni uvidí stejný průběh ve stejnou chvíli.',
+    running: 'Losování právě probíhá. Sleduje ho každý, kdo má web otevřený.',
+    /** {count} = počet týmů */
+    done: 'Losování proběhlo. Vzniklo {count} týmů.',
+    potsEmpty: 'Koše se naplní při spuštění losování.',
+    machine: 'Losovací automat',
+    reelA: 'z koše A',
+    reelB: 'z koše B',
+    waitingMachine: 'Automat čeká na start.',
+    skip: 'Přeskočit na výsledek',
+    teamsHeading: 'Vylosované týmy',
+    /** {n} = číslo týmu */
+    team: 'Tým {n}',
+    teamWaiting: 'čeká na los',
+    substitute: 'Náhradník',
+    substitutes: 'Náhradníci',
+  },
+
+  /**
    * Anketa o termínu. Termíny, začátek a uzávěrka hlasování jsou v databázi
    * (tabulky date_options a editions, viz supabase/date_poll_2027.sql).
    * Sekce se ukáže od začátku hlasování; po uzávěrce zůstanou výsledky.
