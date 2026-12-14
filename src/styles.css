@@ -186,8 +186,14 @@ strong {
 }
 
 .date-poll {
-  --bg: var(--jic-green);
-  --edge-accent: var(--jic-blue);
+  --bg: var(--jic-yellow);
+  --edge-accent: var(--jic-green);
+}
+
+/* žlutá hláška by na žluté sekci splynula */
+.date-poll .notice-info {
+  background: var(--white);
+  box-shadow: inset 0 0 0 2px var(--jic-purple);
 }
 
 .draw-section {
@@ -1232,7 +1238,7 @@ textarea:focus-visible {
 }
 
 /* ==========================================================================
-   Anketa o termínu (zelená sekce mezi časovou osou a registrací)
+   Anketa o termínu (žlutá sekce pod losováním; během hlasování byla nad registrací)
    U každého termínu tři tlačítka můžu / v nouzi / nemůžu, vpravo součty.
    ========================================================================== */
 

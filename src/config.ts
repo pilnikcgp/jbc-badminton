@@ -87,11 +87,11 @@ export const site = {
       {
         id: 'format',
         label: 'Losování',
-        detail: 'Do 18.12.2026',
-        until: '2026-12-18',
+        detail: '15.12.2026 v 11:45',
+        until: '2026-12-15',
         cta: { label: 'Sledovat losování', href: '#losovani' },
       },
-      { id: 'tournament', label: 'Turnaj', detail: 'TBA' },
+      { id: 'tournament', label: 'Turnaj', detail: '19.3.2027 od 16:00' },
     ] as { id: string; label: string; detail?: string; until?: string; cta?: { label: string; href: string } }[],
     current: 'auto',
     /** Štítek u aktuálního kroku, který nemá vlastní tlačítko (cta). */
@@ -140,7 +140,7 @@ export const site = {
     heading: 'Výběr termínu',
     intro: 'U každého termínu označte, jestli můžete. Turnaj obvykle trvá okolo 4 hodin. Hlasovat můžou jen přihlášení, hlasujte e-mailem z registrace.',
     deadline: 'Hlasování končí {date}.',
-    closed: 'Hlasování skončilo. Termín brzy oznámíme.',
+    closed: 'Hlasování skončilo. Turnaj bude v pátek 19. března 2027 od 16:00.',
     answers: { yes: 'Můžu', maybe: 'V nouzi', no: 'Nemůžu' },
     emailLabel: 'E-mail z registrace',
     submit: 'Odeslat hlasování',
