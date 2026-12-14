@@ -106,7 +106,7 @@ export const site = {
     heading: 'Losování týmů',
     navLabel: 'Losování',
     /** Před startem; datum a čas losování vyplňte ručně. */
-    scheduled: 'Losování začne živě ve středu 16. prosince v 11:45. Všichni uvidí stejný průběh ve stejnou chvíli.',
+    scheduled: 'Losování začne živě v úterý 15. prosince v 11:45. Všichni uvidí stejný průběh ve stejnou chvíli.',
     soundOn: 'Zvuk: zapnutý',
     soundOff: 'Zapnout zvuk',
     running: 'Losování právě probíhá. Sleduje ho každý, kdo má web otevřený.',
