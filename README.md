@@ -37,7 +37,7 @@ Web je neveřejný: `<meta name="robots" content="noindex">` a hlavička
    `20261016120000_unique_name.sql` zákaz duplicitních jmen v ročníku,
    `20261117120000_date_poll.sql` anketu o termínu a automatickou uzávěrku registrace,
    `20261201120000_date_poll_voters.sql` seznam, kdo už o termínu hlasoval,
-   `20261214120000_draw.sql` losování párů).
+   `20261215120000_live_draw.sql` živé losování týmů).
 
    Web je s oběma migracemi kompatibilní v obou stavech: dokud databáze
    anketu (pohled `format_poll_results`) nebo úroveň (parametr `p_level`
@@ -154,20 +154,17 @@ join date_options o on o.id = v.option_id
 order by o.starts_at, v.answer, r.full_name;
 ```
 
-### Losování párů
+### Losování týmů
 
-Los spouští organizátor v SQL Editoru funkcí `draw_teams()` (pravidla jsou
-popsaná v hlavičce migrace `20261214120000_draw.sql`). Losují se jen ti, kdo
-u vítězného termínu zvolili „můžu“; organizátora (náhradníka) vyřadíte
-e-mailem. Každý pár je jeden hráč z kategorie A a jeden z B; kategorie se
-určí podle úrovně, ručně je jde přepsat v `registrations.draw_category`.
-Při přebytku žen hrají ženy s nejnižší úrovní vždy ve smíšeném páru.
+Pravidla, funkce a práva popisuje hlavička migrace `20261215120000_live_draw.sql`.
+Kontrola na skutečných datech (nic neukládá, jen v SQL Editoru):
 
 ```sql
-select * from draw_teams(p_exclude_emails => array['organizator@example.com']);
+select jsonb_pretty(private.draw_overview());
 ```
 
-Každé spuštění vylosuje znovu a přepíše předchozí páry (tabulka `draw_pairs`).
+Podrobný postup (admin účet, vítězný termín, náhradník, zkušební a ostré
+losování, smazání v nouzi) doplníme s admin stránkou.
 
 ## 4. Úprava textů
 
