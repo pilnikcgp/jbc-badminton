@@ -6,6 +6,9 @@ import { createClient, type Session } from '@supabase/supabase-js';
 import { site } from '../config';
 import { escapeHtml } from '../lib/format';
 import { createDrawStage, type DrawTiming } from '../draw/stage';
+import { createDrawSound } from '../draw/sound';
+
+const drawSound = createDrawSound();
 
 const url = import.meta.env.VITE_SUPABASE_URL as string;
 const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string;
@@ -350,6 +353,7 @@ async function renderDashboard(session: Session) {
         <h2>Zkušební losování</h2>
         <p class="admin-preview-status" role="status"></p>
         <p class="muted">Vidíte ho jen vy, nic se neukládá.</p>
+        <button type="button" class="btn btn-sm btn-ghost admin-sound" aria-pressed="false"></button>
       </div>
       <div class="admin-stage"></div>
     </section>`;
@@ -360,7 +364,22 @@ async function renderDashboard(session: Session) {
   const startBtn = run.querySelector<HTMLButtonElement>('[data-start]');
   const previewBtn = run.querySelector<HTMLButtonElement>('[data-preview]');
 
-  previewBtn?.addEventListener('click', () => playPreview(previewBtn, msg));
+  previewBtn?.addEventListener('click', () => {
+    // kliknutí = povolení zvuku v prohlížeči
+    drawSound.unlock();
+    playPreview(previewBtn, msg);
+  });
+  const soundBtn = root.querySelector<HTMLButtonElement>('.admin-sound')!;
+  const renderSoundBtn = () => {
+    soundBtn.textContent = drawSound.enabled ? 'Zvuk: zapnutý' : 'Zvuk: vypnutý';
+    soundBtn.setAttribute('aria-pressed', String(drawSound.enabled));
+  };
+  soundBtn.addEventListener('click', () => {
+    drawSound.setEnabled(!drawSound.enabled);
+    drawSound.unlock();
+    renderSoundBtn();
+  });
+  renderSoundBtn();
   startBtn?.addEventListener('click', () => {
     confirmBox!.hidden = false;
     startBtn.hidden = true;
@@ -417,6 +436,7 @@ async function playPreview(btn: HTMLButtonElement, msg: HTMLElement) {
     previewStage?.destroy();
     previewStage = createDrawStage(wrap.querySelector('.admin-stage')!, site.draw, () => Date.now(), {
       skipShowsAll: true,
+      onSound: drawSound.play,
     });
     previewStage.onStatus((_, done) => {
       status.textContent = done ? 'Zkušební losování skončilo.' : 'Zkušební losování běží.';

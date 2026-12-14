@@ -6,6 +6,7 @@
 // (ostré losování) i admin (zkušební losování).
 import './stage.css';
 import { escapeHtml } from '../lib/format';
+import type { DrawSoundEvent } from './sound';
 
 export interface DrawTiming {
   countdown_ms: number;
@@ -89,8 +90,14 @@ export function createDrawStage(
   texts: DrawTexts,
   now: () => number,
   /** Zkušební los: všechny tahy jsou známé předem, přeskočení ukáže rovnou výsledek. */
-  opts: { skipShowsAll?: boolean } = {},
+  opts: {
+    skipShowsAll?: boolean;
+    /** Zvuky (8bit): komponenta jen hlásí okamžiky, přehrává volající. */
+    onSound?: (e: DrawSoundEvent) => void;
+  } = {},
 ) {
+  const sound = (e: DrawSoundEvent) => opts.onSound?.(e);
+  let lastCountdown = 0;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   root.innerHTML = `
     <div class="ds-stage">
@@ -181,8 +188,10 @@ export function createDrawStage(
   }
 
   function spinReel(strip: HTMLElement, pool: string[], target: string, ms: number) {
+    const reel = strip === stripA ? 'A' : 'B';
     if (ms < 250 || !pool.length) {
       setReel(strip, target);
+      sound({ type: 'spin', reel, ms: 0, steps: 0 });
       return;
     }
     const items: string[] = [];
@@ -197,10 +206,12 @@ export function createDrawStage(
       easing: 'cubic-bezier(.12,.62,.14,1)',
       fill: 'forwards',
     });
+    sound({ type: 'spin', reel, ms, steps: items.length - 1 });
   }
 
   function flyPixels(round: number, ms: number) {
     if (reduce.matches || ms < 200) return;
+    sound({ type: 'fly', ms });
     const toEl = teamsEl.querySelector<HTMLElement>(`[data-round="${round}"]`);
     if (!toEl) return;
     const to = toEl.getBoundingClientRect();
@@ -234,9 +245,11 @@ export function createDrawStage(
     chip(name)?.classList.add('ds-picking');
   }
 
-  function fillTeam(p: DrawPick, animate: boolean) {
+  /** `withSound`: tým se právě vylosoval (ne doplnění hotových tahů). */
+  function fillTeam(p: DrawPick, animate: boolean, withSound = false) {
     if (!p.b || filled.has(p.round)) return;
     filled.add(p.round);
+    if (withSound && !skipped) sound({ type: 'team' });
     const el = teamsEl.querySelector<HTMLElement>(`[data-round="${p.round}"]`);
     if (el) {
       el.style.setProperty('--c', COLORS[(p.round - 1) % COLORS.length]);
@@ -281,6 +294,8 @@ export function createDrawStage(
       if (!reduce.matches && !skipped) {
         countdownEl.hidden = false;
         countdownEl.textContent = String(ph.left);
+        if (ph.left !== lastCountdown) sound({ type: 'countdown', n: ph.left });
+        lastCountdown = ph.left;
       }
       return;
     }
@@ -295,6 +310,8 @@ export function createDrawStage(
           setReel(stripB, last.b ?? '');
           roundEl.textContent = `Tah ${total} / ${total}`;
           announce(texts.done.replace('{count}', String(total)));
+          // fanfára jen divákům, kteří losování sledovali (ne při načtení hotového)
+          if (!skipped && ph.kind === 'done' && entered.includes(':')) sound({ type: 'done' });
           entered = 'done';
         }
         skipBtn.hidden = true;
@@ -316,7 +333,7 @@ export function createDrawStage(
     if (skipped || reduce.matches) {
       // bez animací: odhalené tahy jen vyplnit
       if (cur?.b && (ph.sub === 'fly' || ph.sub === 'hold' || ph.sub === 'spinB')) {
-        if (ph.sub !== 'spinB') fillTeam(cur, false);
+        if (ph.sub !== 'spinB') fillTeam(cur, false, reduce.matches);
         setReel(stripA, cur.a);
         setReel(stripB, ph.sub === 'spinB' ? '' : cur.b);
       } else if (cur && ph.sub !== 'spinA') {
@@ -375,7 +392,7 @@ export function createDrawStage(
             setReel(stripA, cur.a);
             setReel(stripB, cur.b);
           }
-          fillTeam(cur, firstTime);
+          fillTeam(cur, firstTime, firstTime);
         }
         break;
     }
@@ -394,6 +411,7 @@ export function createDrawStage(
 
   skipBtn.addEventListener('click', () => {
     skipped = true;
+    sound({ type: 'silence' });
     document.querySelectorAll('.ds-fly').forEach((e) => e.remove());
     countdownEl.hidden = true;
     root.querySelectorAll('.ds-picking').forEach((e) => e.classList.remove('ds-picking'));
@@ -410,6 +428,8 @@ export function createDrawStage(
     /** Stav před startem (prázdné koše, automat čeká). */
     reset() {
       stop();
+      sound({ type: 'silence' });
+      lastCountdown = 0;
       data = null;
       skipped = false;
       entered = '';
@@ -433,7 +453,9 @@ export function createDrawStage(
         skipped = false;
         entered = '';
         spunA = spunB = 0;
+        lastCountdown = 0;
         filled.clear();
+        sound({ type: 'silence' });
         renderPots(next.potA, next.potB);
         renderTeams(next.teamCount);
         setReel(stripA, '?');
@@ -452,6 +474,7 @@ export function createDrawStage(
     },
     destroy() {
       stop();
+      sound({ type: 'silence' });
     },
   };
 }
