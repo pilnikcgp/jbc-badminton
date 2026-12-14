@@ -43,7 +43,13 @@ const N = {
   C6: 1046.5, E6: 1318.5, G6: 1568,
 };
 
-export function createDrawSound() {
+/**
+ * `defaultOn`: výchozí stav, dokud návštěvník nic nezvolil (admin zapnuto,
+ * veřejný web vypnuto). `storageKey` odděluje volbu na webu a v adminu.
+ */
+export function createDrawSound(opts: { defaultOn?: boolean; storageKey?: string } = {}) {
+  const defaultOn = opts.defaultOn ?? true;
+  const key = opts.storageKey ?? STORAGE_KEY;
   let ctx: AudioContext | null = null;
   let master: GainNode | null = null;
   let bus: GainNode | null = null;
@@ -52,9 +58,10 @@ export function createDrawSound() {
 
   function readEnabled() {
     try {
-      return localStorage.getItem(STORAGE_KEY) !== 'off';
+      const v = localStorage.getItem(key);
+      return v === null ? defaultOn : v === 'on';
     } catch {
-      return true;
+      return defaultOn;
     }
   }
 
@@ -261,7 +268,7 @@ export function createDrawSound() {
     setEnabled(on: boolean) {
       enabled = on;
       try {
-        localStorage.setItem(STORAGE_KEY, on ? 'on' : 'off');
+        localStorage.setItem(key, on ? 'on' : 'off');
       } catch {
         /* bez úložiště jen pro tuto návštěvu */
       }

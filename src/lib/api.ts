@@ -183,6 +183,41 @@ export async function voteDates(input: {
   return unwrap(res) as VoteResult;
 }
 
+/** Řádek veřejného pohledu losování (jen jména, tahy postupně podle času). */
+export interface DrawPublic {
+  started_at: string;
+  countdown_ms: number;
+  spin_a_ms: number;
+  gap_ms: number;
+  spin_b_ms: number;
+  fly_ms: number;
+  hold_ms: number;
+  pick_ms: number;
+  group_intro_ms: number;
+  group_step_ms: number;
+  team_count: number;
+  pot_a: string[];
+  pot_b: string[];
+  substitutes: string[];
+  picks: { round: number; a: string; b: string | null; group: number | null }[];
+}
+
+/** null = ostré losování ještě nezačalo (nebo databáze losování nezná). */
+export async function fetchDrawPublic(): Promise<DrawPublic | null> {
+  const res = await supabase.from('draw_public').select('*').maybeSingle();
+  if (res.error && ['PGRST205', '42P01'].includes(res.error.code)) return null;
+  return unwrap(res) as DrawPublic | null;
+}
+
+/** Čas serveru (ms) a odhad rozdílu proti hodinám prohlížeče. */
+export async function fetchServerOffset(): Promise<number> {
+  const t0 = Date.now();
+  const res = await supabase.rpc('server_now');
+  const t1 = Date.now();
+  const server = Date.parse(unwrap(res) as string);
+  return server - (t0 + t1) / 2;
+}
+
 export async function register(input: {
   fullName: string;
   email: string;

@@ -190,6 +190,11 @@ strong {
   --edge-accent: var(--jic-blue);
 }
 
+.draw-section {
+  --bg: var(--jic-blue);
+  --edge-accent: var(--jic-pink);
+}
+
 .faq {
   --bg: var(--jic-green);
   --edge-accent: var(--jic-pink);
@@ -211,6 +216,7 @@ strong {
 .timeline-section::before,
 .date-poll::before,
 .registration::before,
+.draw-section::before,
 .faq::before,
 .gallery::before,
 .history::before,
@@ -237,6 +243,7 @@ strong {
 /* vpravo (barevné sekce) */
 .timeline-section::before,
 .date-poll::before,
+.draw-section::before,
 .faq::before,
 .gallery::before,
 .site-footer::before {
@@ -1396,6 +1403,40 @@ textarea:focus-visible {
   .date-results-list .poll-meta {
     flex-direction: column;
   }
+}
+
+/* ==========================================================================
+   Losování týmů (modrá sekce místo registrace; automat viz src/draw/stage.css)
+   ========================================================================== */
+
+.draw-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 12px 24px;
+  margin-bottom: 28px;
+}
+
+.draw-head h2 {
+  margin: 0;
+}
+
+.draw-status {
+  max-width: 40em;
+  margin: 6px 0 0;
+  font-size: 1.0625rem;
+  font-weight: 500;
+}
+
+.draw-sound {
+  background: var(--white);
+  color: var(--jic-purple);
+}
+
+.draw-sound[aria-pressed='true'] {
+  background: var(--jic-purple);
+  color: var(--white);
 }
 
 /* ==========================================================================

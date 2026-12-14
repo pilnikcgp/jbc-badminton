@@ -207,6 +207,7 @@ export function createDrawStage(
   }
 
   function renderTeams(count: number) {
+    root.querySelector<HTMLElement>('.ds-results')!.hidden = count === 0;
     teamsEl.innerHTML = Array.from(
       { length: count },
       (_, i) => `<li class="ds-team" data-round="${i + 1}">

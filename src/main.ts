@@ -9,6 +9,8 @@ import { initTimeline } from './sections/timeline';
 import { initFaq } from './sections/faq';
 import { initNav } from './sections/nav';
 import { initDatePoll } from './sections/datePoll';
+import { initDraw } from './sections/draw';
+import { fetchDrawPublic } from './lib/api';
 
 document.title = site.name;
 
@@ -31,4 +33,16 @@ try {
 }
 
 initHero(section('uvod'), edition);
-initRegistration(section('registrace'), edition);
+// Po uzávěrce registrace (nebo když losování už existuje) nahradí registraci
+// na stejném místě sekce losování.
+const registrationClosed =
+  !!edition &&
+  (edition.status !== 'registration_open' ||
+    (!!edition.registration_closes_at && Date.now() >= Date.parse(edition.registration_closes_at)));
+const drawExists = registrationClosed ? false : await fetchDrawPublic().then((d) => !!d, () => false);
+if (edition && (registrationClosed || drawExists) && edition.status !== 'planned') {
+  section('registrace').hidden = true;
+  initDraw(section('losovani'));
+} else {
+  initRegistration(section('registrace'), edition);
+}

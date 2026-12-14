@@ -35,6 +35,8 @@ export const site = {
     ctaByStep: {
       registration: { label: 'Registrace', href: '#registrace' },
       date: { label: 'Hlasovat', href: '#termin' },
+      format: { label: 'Losování', href: '#losovani' },
+      tournament: { label: 'Losování', href: '#losovani' },
     } as Record<string, { label: string; href: string }>,
     links: [
       { label: 'FAQs', href: '#caste-otazky' },
@@ -82,7 +84,13 @@ export const site = {
         until: '2026-12-13',
         cta: { label: 'Hlasovat', href: '#termin' },
       },
-      { id: 'format', label: 'Losování', detail: 'Do 18.12.2026', until: '2026-12-18' },
+      {
+        id: 'format',
+        label: 'Losování',
+        detail: 'Do 18.12.2026',
+        until: '2026-12-18',
+        cta: { label: 'Sledovat losování', href: '#losovani' },
+      },
       { id: 'tournament', label: 'Turnaj', detail: 'TBA' },
     ] as { id: string; label: string; detail?: string; until?: string; cta?: { label: string; href: string } }[],
     current: 'auto',
@@ -98,7 +106,9 @@ export const site = {
     heading: 'Losování týmů',
     navLabel: 'Losování',
     /** Před startem; datum a čas losování vyplňte ručně. */
-    scheduled: 'Losování začne živě v pátek 23. ledna ve 12:00. Všichni uvidí stejný průběh ve stejnou chvíli.',
+    scheduled: 'Losování začne živě ve středu 16. prosince v 11:45. Všichni uvidí stejný průběh ve stejnou chvíli.',
+    soundOn: 'Zvuk: zapnutý',
+    soundOff: 'Zapnout zvuk',
     running: 'Losování právě probíhá. Sleduje ho každý, kdo má web otevřený.',
     /** {count} = počet týmů */
     done: 'Losování proběhlo. Vzniklo {count} týmů ve dvou skupinách.',

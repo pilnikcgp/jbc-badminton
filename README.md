@@ -181,6 +181,32 @@ update registrations set draw_pot = 'A'
 where full_name in ('Jméno Příjmení') and edition_id = (select id from editions where year = 2027);
 ```
 
+#### Den losování
+
+**Předem (jednou):**
+
+1. Vítězný termín: `update editions set winning_date_option_id = <id> where year = 2027;`
+   (id najdete dotazem v `date_options`).
+2. Náhradník (organizátor): `update registrations set is_substitute = true where email = '...';`
+3. Datum a čas živého losování v textu: `src/config.ts` → `draw.scheduled`
+   (commit do `main`, Netlify nasadí samo).
+4. V Supabase *Realtime → Settings* nechte povolený veřejný přístup (*Allow
+   public access*); kdyby nebyl, web start zachytí do 10 s pravidelnou kontrolou.
+
+**Zkušební losování:** `/admin` → *Zkušební losování*. Přehraje celou show jen
+vám (včetně zvuku), nic neukládá; dá se pouštět opakovaně.
+
+**Ostré losování:** `/admin` → *Spustit losování* → *Ano, spustit*. Všem s
+otevřeným webem se do pár sekund spustí odpočet a show (cca 2 minuty); kdo
+přijde později, uvidí rovnou průběh nebo výsledek. Spouští se jen kliknutím.
+
+**V nouzi: smazat a losovat znovu.** Smaže ostré losování ročníku (koše, tahy,
+skupiny); web se vrátí do stavu „Losování začne…“ a v adminu jde losovat znovu:
+
+```sql
+delete from draws where edition_id = (select id from editions where year = 2027);
+```
+
 #### Admin účet a přihlášení kódem (jednou)
 
 Losuje se na stránce **`/admin`** (bez odkazu z menu, `noindex`). Přihlášení je
