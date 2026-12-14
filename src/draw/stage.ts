@@ -15,6 +15,8 @@ export interface DrawTiming {
   spin_b_ms: number;
   fly_ms: number;
   hold_ms: number;
+  group_intro_ms: number;
+  group_step_ms: number;
 }
 
 export interface DrawPick {
@@ -22,6 +24,8 @@ export interface DrawPick {
   a: string;
   /** null = jméno z koše B ještě není odhalené */
   b: string | null;
+  /** Skupina 1 / 2; null = ještě neodhalená */
+  group?: number | null;
 }
 
 export interface DrawData {
@@ -52,6 +56,11 @@ export interface DrawTexts {
   teamWaiting: string;
   substitute: string;
   substitutes: string;
+  groupsHeading: string;
+  /** {n} = číslo skupiny */
+  group: string;
+  groupsRunning: string;
+  groupsRound: string;
 }
 
 type Sub = 'spinA' | 'gap' | 'spinB' | 'fly' | 'hold';
@@ -69,7 +78,15 @@ export function drawPhase(d: Pick<DrawData, 'startedAt' | 'timing' | 'teamCount'
   }
   const p = pickMs(t);
   const round = Math.floor((e - t.countdown_ms) / p) + 1;
-  if (round > d.teamCount) return { kind: 'done' as const };
+  if (round > d.teamCount) {
+    // po tazích: úvod skupin, pak postupně přiřazení týmů 1..n
+    const g = e - t.countdown_ms - d.teamCount * p;
+    if (g < t.group_intro_ms) return { kind: 'groupsIntro' as const, left: t.group_intro_ms - g };
+    const idx = Math.floor((g - t.group_intro_ms) / t.group_step_ms) + 1;
+    if (idx > d.teamCount) return { kind: 'done' as const };
+    const gw = g - t.group_intro_ms - (idx - 1) * t.group_step_ms;
+    return { kind: 'group' as const, idx, within: gw, left: t.group_step_ms - gw };
+  }
   let within = e - t.countdown_ms - (round - 1) * p;
   const parts: [Sub, number][] = [
     ['spinA', t.spin_a_ms],
@@ -134,6 +151,19 @@ export function createDrawStage(
       <h3 class="ds-results-h">${escapeHtml(texts.teamsHeading)}</h3>
       <ol class="ds-teams"></ol>
       <p class="ds-substitutes" hidden></p>
+      <div class="ds-groups" hidden>
+        <h3>${escapeHtml(texts.groupsHeading)}</h3>
+        <div class="ds-group-grid">
+          ${[1, 2]
+            .map(
+              (g) => `<section class="ds-group ds-group-${g}" data-group="${g}">
+                <h4>${escapeHtml(texts.group.replace('{n}', String(g)))}</h4>
+                <ol></ol>
+              </section>`,
+            )
+            .join('')}
+        </div>
+      </div>
     </div>`;
 
   const $ = <T extends HTMLElement>(sel: string) => root.querySelector<T>(sel)!;
@@ -147,6 +177,7 @@ export function createDrawStage(
   const countdownEl = $('.ds-countdown');
   const teamsEl = $('.ds-teams');
   const subsEl = $('.ds-substitutes');
+  const groupsEl = $('.ds-groups');
 
   let data: DrawData | null = null;
   let skipped = false;
@@ -155,6 +186,10 @@ export function createDrawStage(
   let spunA = 0;
   let spunB = 0;
   const filled = new Set<number>();
+  const placed = new Set<number>();
+  let flown = 0;
+  /** Divák sledoval průběh (ne jen načetl hotový výsledek): pak zazní fanfára. */
+  let watched = false;
   let statusCb: (text: string, done: boolean) => void = () => {};
 
   const announce = (text: string) => {
@@ -270,6 +305,62 @@ export function createDrawStage(
     announce(`${texts.team.replace('{n}', String(p.round))}: ${p.a} a ${p.b}`);
   }
 
+  const teamCard = (round: number) => teamsEl.querySelector<HTMLElement>(`[data-round="${round}"]`);
+
+  /** Zařadí tým do skupiny: štítek na kartě a řádek v seznamu skupiny. */
+  function placeGroup(p: DrawPick, withSound: boolean) {
+    if (!p.b || !p.group || placed.has(p.round)) return;
+    placed.add(p.round);
+    groupsEl.hidden = false;
+    const card = teamCard(p.round);
+    card?.classList.remove('ds-picking');
+    if (card && !card.querySelector('.ds-group-tag')) {
+      card.insertAdjacentHTML(
+        'beforeend',
+        `<div class="ds-group-tag ds-group-tag-${p.group}">${escapeHtml(texts.group.replace('{n}', String(p.group)))}</div>`,
+      );
+    }
+    const list = groupsEl.querySelector<HTMLElement>(`[data-group="${p.group}"] ol`)!;
+    const li = document.createElement('li');
+    li.dataset.round = String(p.round);
+    li.innerHTML = `<strong>${escapeHtml(texts.team.replace('{n}', String(p.round)))}</strong>
+      <span>${escapeHtml(p.a)} + ${escapeHtml(p.b)}</span>`;
+    const after = [...list.children].find((x) => Number((x as HTMLElement).dataset.round) > p.round);
+    list.insertBefore(li, after ?? null);
+    if (withSound && !skipped) sound({ type: 'group', group: p.group });
+    announce(`${texts.team.replace('{n}', String(p.round))}: ${texts.group.replace('{n}', String(p.group))}`);
+  }
+
+  /** Pixely z týmové karty do seznamu skupiny. */
+  function flyToGroup(p: DrawPick, ms: number) {
+    const from = teamCard(p.round);
+    const to = groupsEl.querySelector<HTMLElement>(`[data-group="${p.group}"]`);
+    if (!from || !to || reduce.matches || ms < 150) return;
+    from.classList.add('ds-picking');
+    const r = from.getBoundingClientRect();
+    const t = to.getBoundingClientRect();
+    const color = COLORS[(p.round - 1) % COLORS.length];
+    for (let i = 0; i < 6; i++) {
+      const sq = document.createElement('div');
+      sq.className = 'ds-fly';
+      sq.style.background = i % 2 ? color : COLORS[i % COLORS.length];
+      const x0 = r.left + Math.random() * Math.max(0, r.width - 14);
+      const y0 = r.top + Math.random() * Math.max(0, r.height - 14);
+      const x1 = t.left + Math.random() * Math.max(0, t.width - 14);
+      const y1 = t.top + 30 + Math.random() * Math.max(0, Math.min(60, t.height - 44));
+      sq.style.left = `${x0}px`;
+      sq.style.top = `${y0}px`;
+      document.body.appendChild(sq);
+      sq.animate(
+        [
+          { transform: 'translate(0,0) scale(1)', opacity: 1 },
+          { transform: `translate(${x1 - x0}px,${y1 - y0}px) scale(.6)`, opacity: 0.9 },
+        ],
+        { duration: Math.max(120, ms * 0.8 - i * 30), delay: i * 30, easing: 'cubic-bezier(.5,0,.2,1)', fill: 'forwards' },
+      ).finished.then(() => sq.remove(), () => sq.remove());
+    }
+  }
+
   /** Jména, která se v tahu `round` ještě dají vytáhnout (pro točení válců). */
   function pools(round: number) {
     const done = data!.picks.filter((p) => p.round < round);
@@ -303,7 +394,8 @@ export function createDrawStage(
 
     if (ph.kind === 'done' || (skipped && opts.skipShowsAll)) {
       data.picks.forEach((p) => fillTeam(p, false));
-      if (data.picks.length >= total && data.picks.every((p) => p.b)) {
+      data.picks.forEach((p) => placeGroup(p, false));
+      if (data.picks.length >= total && data.picks.every((p) => p.b && p.group)) {
         const last = data.picks[data.picks.length - 1];
         if (last && entered !== 'done') {
           setReel(stripA, last.a);
@@ -311,7 +403,7 @@ export function createDrawStage(
           roundEl.textContent = `Tah ${total} / ${total}`;
           announce(texts.done.replace('{count}', String(total)));
           // fanfára jen divákům, kteří losování sledovali (ne při načtení hotového)
-          if (!skipped && ph.kind === 'done' && entered.includes(':')) sound({ type: 'done' });
+          if (!skipped && ph.kind === 'done' && watched) sound({ type: 'done' });
           entered = 'done';
         }
         skipBtn.hidden = true;
@@ -320,7 +412,44 @@ export function createDrawStage(
       }
       return;
     }
+
+    if (ph.kind === 'groupsIntro' || ph.kind === 'group') {
+      statusCb(texts.running, false);
+      skipBtn.hidden = skipped;
+      roundEl.textContent = texts.groupsRound;
+      data.picks.forEach((p) => fillTeam(p, false));
+      groupsEl.hidden = false;
+      const upto = ph.kind === 'group' ? ph.idx - 1 : 0;
+      data.picks.filter((p) => p.round <= upto).forEach((p) => placeGroup(p, false));
+      if (ph.kind === 'groupsIntro') {
+        if (entered !== 'groups') {
+          entered = 'groups';
+          announce(texts.groupsRunning);
+          if (!skipped && !reduce.matches && ph.left > 500) {
+            watched = true;
+            sound({ type: 'groupsIntro', ms: ph.left });
+          }
+        }
+        return;
+      }
+      const cur = data.picks.find((p) => p.round === ph.idx);
+      if (!cur?.group) return;
+      if (skipped || reduce.matches) {
+        placeGroup(cur, reduce.matches);
+        return;
+      }
+      const flyMs = data.timing.group_step_ms * 0.55;
+      if (flown !== ph.idx && ph.within < flyMs) {
+        flown = ph.idx;
+        watched = true;
+        flyToGroup(cur, flyMs - ph.within);
+        sound({ type: 'groupFly', ms: flyMs - ph.within });
+      }
+      if (ph.within >= flyMs) placeGroup(cur, true);
+      return;
+    }
     if (ph.kind !== 'pick') return;
+    if (!skipped && !reduce.matches) watched = true;
 
     statusCb(texts.running, false);
     skipBtn.hidden = skipped;
@@ -398,6 +527,11 @@ export function createDrawStage(
     }
   }
 
+  function resetGroups() {
+    groupsEl.hidden = true;
+    groupsEl.querySelectorAll('ol').forEach((ol) => (ol.innerHTML = ''));
+  }
+
   function start() {
     stop();
     timer = window.setInterval(tick, 100);
@@ -434,7 +568,11 @@ export function createDrawStage(
       skipped = false;
       entered = '';
       spunA = spunB = 0;
+      flown = 0;
+      watched = false;
       filled.clear();
+      placed.clear();
+      resetGroups();
       renderPots([], []);
       renderTeams(0);
       setReel(stripA, '?');
@@ -454,7 +592,11 @@ export function createDrawStage(
         entered = '';
         spunA = spunB = 0;
         lastCountdown = 0;
+        flown = 0;
+        watched = false;
         filled.clear();
+        placed.clear();
+        resetGroups();
         sound({ type: 'silence' });
         renderPots(next.potA, next.potB);
         renderTeams(next.teamCount);

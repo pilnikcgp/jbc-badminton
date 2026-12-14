@@ -9,6 +9,9 @@ export type DrawSoundEvent =
   | { type: 'spin'; reel: 'A' | 'B'; ms: number; steps: number }
   | { type: 'fly'; ms: number }
   | { type: 'team' }
+  | { type: 'groupsIntro'; ms: number }
+  | { type: 'groupFly'; ms: number }
+  | { type: 'group'; group: number }
   | { type: 'done' }
   | { type: 'silence' };
 
@@ -142,6 +145,27 @@ export function createDrawSound() {
     src.stop(t + dur);
   }
 
+  /** Malý buben: krátký šum přes pásmovou propust. */
+  function snare(when: number, dur: number, vol: number) {
+    const c = ctx!;
+    const t = c.currentTime + Math.max(0, when);
+    const len = Math.ceil(c.sampleRate * dur);
+    const buf = c.createBuffer(1, len, c.sampleRate);
+    const ch = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) ch[i] = Math.random() * 2 - 1;
+    const src = c.createBufferSource();
+    src.buffer = buf;
+    const bp = c.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = 1800;
+    const g = c.createGain();
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(bp).connect(g).connect(bus!);
+    src.start(t);
+    src.stop(t + dur);
+  }
+
   const chord = (notes: number[], when: number, dur: number, vol: number) =>
     notes.forEach((f) => brass(f, when, dur, vol / Math.sqrt(notes.length)));
 
@@ -198,6 +222,30 @@ export function createDrawSound() {
         // bez animací (není přelet): fanfára rovnou; jinak už zní z přeletu
         if (ctx!.currentTime - lastFanfare > 1.5) fanfare(0);
         break;
+      case 'groupsIntro': {
+        // vír malého bubnu, který zrychluje a sílí až do první skupiny
+        const sec = e.ms / 1000;
+        let t = 0;
+        let gap = 0.12;
+        while (t < sec - 0.05) {
+          snare(t, 0.06, 0.08 + 0.22 * (t / sec));
+          t += gap;
+          gap = Math.max(0.035, gap * 0.93);
+        }
+        break;
+      }
+      case 'groupFly':
+        // rychlé „fíí“ nahoru během přeletu do skupiny
+        blip(N.C5, 0, Math.max(0.12, e.ms / 1000), { type: 'square', vol: 0.12, slideTo: N.C6 });
+        break;
+      case 'group': {
+        // zařazení: skupina 1 = C–G, skupina 2 = E–C (o kus výš), krátký úder
+        const [x, y] = e.group === 1 ? [N.C5, N.G5] : [N.E5, N.C6];
+        brass(x, 0, 0.1, 0.3);
+        brass(y, 0.11, 0.28, 0.34);
+        snare(0.11, 0.12, 0.2);
+        break;
+      }
       case 'done':
         // konec losování: delší fanfára s ozdobou
         fanfare(0.3, true);

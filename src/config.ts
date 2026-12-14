@@ -101,7 +101,7 @@ export const site = {
     scheduled: 'Losování začne živě v pátek 23. ledna ve 12:00. Všichni uvidí stejný průběh ve stejnou chvíli.',
     running: 'Losování právě probíhá. Sleduje ho každý, kdo má web otevřený.',
     /** {count} = počet týmů */
-    done: 'Losování proběhlo. Vzniklo {count} týmů.',
+    done: 'Losování proběhlo. Vzniklo {count} týmů ve dvou skupinách.',
     potsEmpty: 'Koše se naplní při spuštění losování.',
     machine: 'Losovací automat',
     reelA: 'z koše A',
@@ -114,6 +114,11 @@ export const site = {
     teamWaiting: 'čeká na los',
     substitute: 'Náhradník',
     substitutes: 'Náhradníci',
+    groupsHeading: 'Skupiny',
+    /** {n} = číslo skupiny */
+    group: 'Skupina {n}',
+    groupsRunning: 'Losujeme skupiny…',
+    groupsRound: 'Skupiny',
   },
 
   /**

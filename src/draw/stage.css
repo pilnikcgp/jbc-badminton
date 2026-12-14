@@ -293,6 +293,91 @@
   font-weight: 500;
 }
 
+/* Skupiny: bílé panely s barevným pruhem (1 růžová, 2 žlutá), řádky týmů. */
+.ds-groups {
+  margin-top: 36px;
+}
+
+.ds-groups h3 {
+  margin: 0 0 14px;
+  font: 700 1.375rem/1.2 var(--font-sans);
+}
+
+.ds-group-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.ds-group {
+  min-width: 0;
+  min-height: 120px;
+  border: 3px solid var(--jic-purple);
+  background: var(--white);
+}
+
+.ds-group h4 {
+  margin: 0;
+  padding: 10px 16px;
+  font: 700 1.125rem/1.2 var(--font-sans);
+}
+
+.ds-group-1 h4,
+.ds-group-tag-1 {
+  background: var(--jic-pink);
+}
+
+.ds-group-2 h4,
+.ds-group-tag-2 {
+  background: var(--jic-yellow);
+}
+
+.ds-group ol {
+  margin: 0;
+  padding: 8px 16px 12px;
+  list-style: none;
+}
+
+.ds-group li {
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+  line-height: 1.35;
+}
+
+.ds-group li:last-child {
+  border-bottom: 0;
+}
+
+.ds-group li strong {
+  display: block;
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.ds-group li span {
+  font-weight: 700;
+}
+
+.ds-group-tag {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 1px 8px;
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.ds-team.ds-picking {
+  outline: 4px solid var(--jic-purple);
+  outline-offset: 2px;
+}
+
+@media (max-width: 560px) {
+  .ds-group-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 .ds-fly {
   position: fixed;
   z-index: 60;
